@@ -14,7 +14,7 @@ def test_all_tables_and_the_view_exist(session, engine):
 def test_triggers_exist(session):
     names = session.scalars(text(
         "SELECT tgname FROM pg_trigger WHERE NOT tgisinternal ORDER BY tgname")).all()
-    assert names == ["trg_availability_no_overlap", "trg_enrollment_capacity"]
+    assert names == ["trg_availability_no_overlap", "trg_enrollment_capacity", "trg_group_class_fits"]
 
 
 def test_weak_entity_has_composite_key(session, engine):

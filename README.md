@@ -11,7 +11,7 @@ A role-based command-line application for a fitness club. Members register, log 
 |---|---|---|
 | ER entities / relationships | 6 / 5 | 8 / 9 |
 | Operations (all 3 roles) | 8 | 8 (4 member, 2 trainer, 2 admin) |
-| View, trigger, index | 1 each | 1 view, 2 triggers, 7 indexes |
+| View, trigger, index | 1 each | 1 view, 3 triggers, 7 indexes |
 
 ## Requirements
 
@@ -70,7 +70,7 @@ The tests run against a separate, empty PostgreSQL database and rebuild it for e
 ```bash
 createdb fitness_club_test
 export TEST_DATABASE_URL="postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/fitness_club_test"
-pytest                             # 71 tests
+pytest                             # 81 tests
 ```
 
 ## Project structure

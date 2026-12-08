@@ -26,7 +26,7 @@ CONSTRAINT_MESSAGES = {
 }
 
 # SQLSTATE codes raised by our triggers (models/database_objects.py).
-TRIGGER_CODES = {"FC001", "FC002", "FC003"}
+TRIGGER_CODES = {"FC001", "FC002", "FC003", "FC004"}
 
 
 def translate_db_error(exc: DBAPIError) -> BusinessRuleError | None:

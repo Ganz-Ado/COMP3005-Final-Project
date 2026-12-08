@@ -8,7 +8,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import func, select
@@ -27,6 +27,8 @@ from models import GENDERS, Enrollment, GroupClass, HealthMetric, Member, PTSess
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_AGE = 16
 PT_MIN_MINUTES, PT_MAX_MINUTES = 30, 120
+# An entry identical to one logged this recently is treated as an accidental resubmission.
+DUPLICATE_WINDOW = timedelta(minutes=10)
 
 # Accepted ranges for each metric: (label, low, high).
 METRIC_RANGES = {
@@ -141,6 +143,23 @@ def log_health_metric(
     if member is None:
         raise BusinessRuleError("Member not found.")
 
+    # Reject an accidental double submission: same values as an entry logged
+    # within DUPLICATE_WINDOW of this one.
+    duplicate = session.scalar(
+        select(HealthMetric.entry_no).where(
+            HealthMetric.member_id == member_id,
+            HealthMetric.recorded_at.between(recorded_at - DUPLICATE_WINDOW,
+                                             recorded_at + DUPLICATE_WINDOW),
+            *[(getattr(HealthMetric, k).is_(None) if v is None else getattr(HealthMetric, k) == v)
+              for k, v in values.items()],
+        ).limit(1)
+    )
+    if duplicate is not None:
+        raise BusinessRuleError(
+            f"This matches entry #{duplicate}, logged within the last "
+            f"{int(DUPLICATE_WINDOW.total_seconds() // 60)} minutes; it was not saved twice."
+        )
+
     # Partial key of the weak entity: next number within this member's history.
     next_no = session.scalar(
         select(func.coalesce(func.max(HealthMetric.entry_no), 0) + 1)
@@ -233,6 +252,10 @@ def reschedule_pt_session(
     now: datetime | None = None,
 ) -> PTSession:
     now = now or datetime.now()
+    # Same lock order as book_pt_session (member, then trainer, then rooms), so
+    # concurrent bookings by one member are serialised and cannot overlap.
+    if session.get(Member, member_id, with_for_update=True) is None:
+        raise BusinessRuleError("Member not found.")
     pt = session.get(PTSession, session_id, with_for_update={"of": PTSession})
     if pt is None or pt.member_id != member_id:
         raise BusinessRuleError("PT session not found for this member.")
@@ -298,7 +321,9 @@ def _enrolled_count(session: Session, class_id: int) -> int:
 @unit_of_work
 def register_for_class(session: Session, member_id: int, class_id: int, *, now: datetime | None = None) -> Enrollment:
     now = now or datetime.now()
-    member = session.get(Member, member_id)
+    # Lock the member row first (as PT booking does) so this registration and a
+    # PT booking by the same member cannot run at once and overlap.
+    member = session.get(Member, member_id, with_for_update=True)
     if member is None:
         raise BusinessRuleError("Member not found.")
     # Lock the class row: capacity is checked and used in the same transaction.

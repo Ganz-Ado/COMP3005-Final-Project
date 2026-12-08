@@ -14,7 +14,7 @@ from .room import ROOM_TYPES, Room
 from .trainer import Trainer
 from .trainer_availability import AVAILABILITY_KINDS, DAY_NAMES, TrainerAvailability
 from .trainer_schedule_view import TrainerScheduleEntry
-from . import database_objects  # noqa: F401  (registers triggers and the view)
+from . import database_objects  # registers the triggers and the view with create_all()
 
 __all__ = [
     "Base", "ViewBase",
@@ -22,4 +22,5 @@ __all__ = [
     "Room", "Trainer", "TrainerAvailability", "TrainerScheduleEntry",
     "AVAILABILITY_KINDS", "CLASS_STATUSES", "DAY_NAMES", "GENDERS",
     "ROOM_TYPES", "SESSION_STATUSES",
+    "database_objects",
 ]

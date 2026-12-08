@@ -19,7 +19,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import db
-from app.services import admin_service, member_service, trainer_service
+from app.services import admin_service, member_service
 from models import (
     Admin,
     Base,
@@ -127,7 +127,10 @@ def populate(session: Session, today: date | None = None) -> None:
         kind="ONE_OFF", specific_date=next_weekday(today, SUN), start_time=time(10), end_time=time(14)))
 
     # One past, completed session so trainers' history is not empty.
-    past_day = today - timedelta(days=7)
+    # Most recent weekday (Mon-Fri, when Marcus works) at least 3 days ago.
+    past_day = today - timedelta(days=3)
+    while past_day.isoweekday() > FRI:
+        past_day -= timedelta(days=1)
     session.add(PTSession(member=alice, trainer=marcus, room=_tr1, status="COMPLETED",
                           start_time=at(past_day, 8), end_time=at(past_day, 9)))
     session.commit()

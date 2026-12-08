@@ -108,5 +108,5 @@ For each operation: say the role, show a success case, at least one failure case
 
 ## 14:20 Wrap-up (30 s)
 
-- Run `pytest -q` → 71 passed. "Every operation has success and failure tests against PostgreSQL."
+- Run `pytest -q` → 81 passed. "Every operation has success and failure tests against PostgreSQL."
 - "Thanks for watching."

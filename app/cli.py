@@ -71,6 +71,15 @@ def ask_datetime(label: str, *, optional: bool = False) -> datetime | None:
                       "YYYY-MM-DD HH:MM", optional=optional)
 
 
+def ask_kind() -> str:
+    """Ask for an availability kind until the answer is W (weekly) or O (one-off)."""
+    while True:
+        kind = (ask("Kind: W = weekly, O = one-off") or "").strip().upper()[:1]
+        if kind in {"W", "O"}:
+            return kind
+        print("  Please type W or O.")
+
+
 def ok(message: str) -> None:
     print(f"\n  OK: {message}")
 
@@ -194,8 +203,7 @@ def trainer_menu(session: Session, trainer_id: int, name: str) -> None:
                for w in trainer_service.list_availability(session, trainer_id)])
 
     def add_window():
-        kind = (ask("Kind: W = weekly, O = one-off") or "").upper()
-        if kind.startswith("W"):
+        if ask_kind() == "W":
             print("  " + ", ".join(f"{k}={v[:3]}" for k, v in DAY_NAMES.items()))
             extra = {"kind": "WEEKLY", "day_of_week": ask_int("Day of week")}
         else:
