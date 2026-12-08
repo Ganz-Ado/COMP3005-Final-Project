@@ -89,4 +89,4 @@ Key files: `app/db.py` creates the engine and session factory; `models/database_
 
 ## AI use disclosure
 
-Parts of this project's source code, sample data and documentation were produced with the help of an AI assistant (Claude, by Anthropic), then reviewed, tested and explained by the author, as allowed by the course when disclosed. [Adjust to the exact wording your course requires.]
+Parts of this project's source code, sample data and documentation were produced with the help of an AI assistant (Claude, by Anthropic), then reviewed, tested and explained by the author, as allowed by the course when disclosed.
