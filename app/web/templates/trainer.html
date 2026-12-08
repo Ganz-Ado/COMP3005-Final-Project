@@ -1,87 +1,93 @@
 {% extends "base.html" %}
+{% from "_macros.html" import tabbar, sheet with context %}
 {% block title %}Trainer{% endblock %}
+
 {% block content %}
-<div class="page-head">
-  <div><h1>{{ user_name }}</h1><p>Your working hours and everything you're booked for.</p></div>
-</div>
-
-<div class="stats">
-  <div class="stat"><div class="label">Availability windows</div><div class="value">{{ windows|length }}</div>
-    <div class="hint">weekly and one-off</div></div>
-  <div class="stat"><div class="label">Upcoming bookings</div><div class="value">{{ schedule|length }}</div>
-    <div class="hint">PT sessions and classes</div></div>
-  <div class="stat"><div class="label">PT sessions</div><div class="value">{{ schedule|selectattr('item_type', 'equalto', 'PT')|list|length }}</div>
-    <div class="hint">one-on-one</div></div>
-  <div class="stat"><div class="label">Classes</div><div class="value">{{ schedule|selectattr('item_type', 'equalto', 'CLASS')|list|length }}</div>
-    <div class="hint">group sessions</div></div>
-</div>
-
-<div class="grid half">
-  <!-- Operation 6: Schedule View -->
-  <div class="card">
-    <h2>My schedule <span class="op">Operation 6</span></h2>
-    <p class="sub">PT sessions and classes merged in time order (read from the database view <code>v_trainer_schedule</code>).</p>
-    {% if schedule %}
-    <table>
-      <tr><th>Type</th><th>When</th><th>What</th><th>Room</th><th>People</th></tr>
+<!-- ================= Schedule (Operation 6) ================= -->
+<section class="tab-panel" data-tab="schedule">
+  <h1 class="large-title">Schedule</h1>
+  <p class="subtitle">Your PT sessions and classes in time order, read from the database view <code>v_trainer_schedule</code>.</p>
+  <div class="widgets">
+    <div class="widget"><div class="w-label" style="color:var(--blue)">&#9201; PT Sessions</div>
+      <div class="w-value">{{ schedule|selectattr('item_type', 'equalto', 'PT')|list|length }}</div><div class="w-foot">upcoming</div></div>
+    <div class="widget"><div class="w-label" style="color:var(--green)">&#9679; Classes</div>
+      <div class="w-value">{{ schedule|selectattr('item_type', 'equalto', 'CLASS')|list|length }}</div><div class="w-foot">upcoming</div></div>
+  </div>
+  <div class="section">
+    <div class="list">
       {% for e in schedule %}
-      <tr>
-        <td><span class="badge {{ 'pt' if e.item_type == 'PT' else 'class' }}">{{ e.item_type }}</span></td>
-        <td>{{ slot(e.start_time, e.end_time) }}</td>
-        <td>{{ e.title }}</td>
-        <td>{{ e.room_name }}</td>
-        <td>{{ e.participants }}/{{ e.capacity }}</td>
-      </tr>
-      {% endfor %}
-    </table>
-    {% else %}<div class="empty">Nothing scheduled.</div>{% endif %}
+      <div class="row">
+        <span class="glyph {{ 'g-blue' if e.item_type == 'PT' else 'g-green' }}">{{ 'PT' if e.item_type == 'PT' else 'C' }}</span>
+        <span class="main"><div class="title">{{ e.title }}</div>
+          <div class="detail">{{ slot(e.start_time, e.end_time) }} · {{ e.room_name }}</div></span>
+        <span class="value">{{ e.participants }}/{{ e.capacity }}</span>
+      </div>
+      {% else %}<div class="empty-row">Nothing scheduled.</div>{% endfor %}
+    </div>
   </div>
+</section>
 
-  <!-- Operation 5: Set Availability -->
-  <div class="card">
-    <h2>Availability <span class="op">Operation 5</span></h2>
-    <p class="sub">Windows can't overlap, and you can't remove hours you're already booked for.</p>
-    <form class="stack" method="post" action="{{ url_for('web.trainer_add_window') }}">
-      <div class="row">
-        <label>Kind
-          <select name="kind"><option value="WEEKLY">Weekly</option><option value="ONE_OFF">One-off date</option></select>
-        </label>
-        <label>Day (weekly)
-          <select name="day_of_week">{% for n, d in DAY_NAMES.items() %}<option value="{{ n }}">{{ d }}</option>{% endfor %}</select>
-        </label>
-        <label>Date (one-off) <input name="specific_date" type="date" min="{{ today.isoformat() }}"></label>
-      </div>
-      <div class="row">
-        <label>From <input name="start_time" type="time" required></label>
-        <label>To <input name="end_time" type="time" required></label>
-      </div>
-      <div><button class="btn">Add window</button></div>
-    </form>
-
-    <table style="margin-top:16px">
-      <tr><th>#</th><th>Window</th><th></th></tr>
+<!-- ================= Availability (Operation 5) ================= -->
+<section class="tab-panel" data-tab="availability">
+  <h1 class="large-title">Availability</h1>
+  <p class="subtitle">Windows can't overlap, and you can't remove hours you're already booked for.</p>
+  <div class="action-row"><button class="btn" type="button" onclick="openSheet('add-window')">Add Hours</button></div>
+  <div class="section">
+    <div class="section-head"><h2>Your Hours</h2><span class="caption">Tap to change</span></div>
+    <div class="list">
       {% for w in windows %}
-      <tr>
-        <td>{{ w.availability_id }}</td>
-        <td>{{ w.describe() }}
-          <details>
-            <summary>Change hours</summary>
-            <form class="inline" method="post" action="{{ url_for('web.trainer_update_window', availability_id=w.availability_id) }}">
-              <input name="start_time" type="time" value="{{ w.start_time.strftime('%H:%M') }}" required>
-              <input name="end_time" type="time" value="{{ w.end_time.strftime('%H:%M') }}" required>
-              <button class="btn small">Save</button>
-            </form>
-          </details>
-        </td>
-        <td>
-          <form method="post" action="{{ url_for('web.trainer_remove_window', availability_id=w.availability_id) }}">
-            <button class="btn small danger">Remove</button>
-          </form>
-        </td>
-      </tr>
-      {% else %}<tr><td colspan="3" class="empty">No windows yet.</td></tr>
-      {% endfor %}
-    </table>
+      <button class="row" type="button" onclick="openSheet('win-{{ w.availability_id }}')">
+        <span class="glyph {{ 'g-purple' if w.kind == 'WEEKLY' else 'g-orange' }}">{{ (DAY_NAMES[w.day_of_week][:2] if w.kind == 'WEEKLY' else w.specific_date.strftime('%d')) }}</span>
+        <span class="main"><div class="title">{{ DAY_NAMES[w.day_of_week] if w.kind == 'WEEKLY' else w.specific_date.strftime('%a %b %d') }}</div>
+          <div class="detail">{{ 'Every week' if w.kind == 'WEEKLY' else 'One-off' }}</div></span>
+        <span class="value">{{ w.start_time.strftime('%H:%M') }}-{{ w.end_time.strftime('%H:%M') }}</span><span class="chev">&#8250;</span>
+      </button>
+      {% else %}<div class="empty-row">No hours yet.</div>{% endfor %}
+    </div>
   </div>
-</div>
+</section>
+{% endblock %}
+
+{% block tabbar %}{{ tabbar([('schedule', 'Schedule', 'calendar'), ('availability', 'Availability', 'clock')]) }}{% endblock %}
+
+{% block sheets %}
+{% call sheet('add-window', 'Add Hours') %}
+  <form method="post" action="{{ url_for('web.trainer_add_window') }}">
+    <div class="segmented" style="margin:0 0 14px">
+      <input type="radio" name="kind" id="k-weekly" value="WEEKLY" checked onchange="toggleKind()"><label for="k-weekly">Every Week</label>
+      <input type="radio" name="kind" id="k-once" value="ONE_OFF" onchange="toggleKind()"><label for="k-once">One Date</label>
+    </div>
+    <div class="list">
+      <div class="field" id="f-day"><label>Day</label>
+        <select name="day_of_week">{% for n, d in DAY_NAMES.items() %}<option value="{{ n }}">{{ d }}</option>{% endfor %}</select></div>
+      <div class="field" id="f-date" style="display:none"><label>Date</label><input name="specific_date" type="date" min="{{ today.isoformat() }}"></div>
+      <div class="field"><label>From</label><input name="start_time" type="time" value="09:00" required></div>
+      <div class="field"><label>To</label><input name="end_time" type="time" value="12:00" required></div>
+    </div>
+    <button class="btn">Add</button>
+  </form>
+  <script>
+    function toggleKind() {
+      const weekly = document.getElementById('k-weekly').checked;
+      document.getElementById('f-day').style.display = weekly ? '' : 'none';
+      document.getElementById('f-date').style.display = weekly ? 'none' : '';
+    }
+  </script>
+{% endcall %}
+
+{% for w in windows %}
+{% call sheet('win-' ~ w.availability_id, 'Window #' ~ w.availability_id) %}
+  <p class="sheet-note" style="margin-top:0">{{ w.describe() }}</p>
+  <form method="post" action="{{ url_for('web.trainer_update_window', availability_id=w.availability_id) }}">
+    <div class="list">
+      <div class="field"><label>From</label><input name="start_time" type="time" value="{{ w.start_time.strftime('%H:%M') }}" required></div>
+      <div class="field"><label>To</label><input name="end_time" type="time" value="{{ w.end_time.strftime('%H:%M') }}" required></div>
+    </div>
+    <button class="btn">Save Hours</button>
+  </form>
+  <form method="post" action="{{ url_for('web.trainer_remove_window', availability_id=w.availability_id) }}" style="margin-top:10px">
+    <button class="btn destructive">Remove Window</button>
+  </form>
+{% endcall %}
+{% endfor %}
 {% endblock %}

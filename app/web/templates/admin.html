@@ -1,111 +1,125 @@
 {% extends "base.html" %}
+{% from "_macros.html" import tabbar, sheet with context %}
 {% block title %}Admin{% endblock %}
+{% set durations = [30, 45, 60, 90, 120, 180] %}
+
 {% block content %}
-{% set pt_count = bookings|reject('in', classes)|list|length %}
-<div class="page-head">
-  <div><h1>Operations</h1><p>Rooms and the class timetable.</p></div>
-</div>
+<!-- ================= Bookings: Room Booking (Operation 7) ================= -->
+<section class="tab-panel" data-tab="bookings">
+  <h1 class="large-title">Bookings</h1>
+  <p class="subtitle">Tap a booking to move it to another room. Time, trainer and participants stay the same.</p>
+  <div class="section">
+    <div class="list">
+      {% for b in bookings %}
+      {% set is_pt = b is not in classes %}
+      {% set bid = ('pt-' ~ b.session_id) if is_pt else ('cl-' ~ b.class_id) %}
+      <button class="row" type="button" onclick="openSheet('room-{{ bid }}')">
+        <span class="glyph {{ 'g-blue' if is_pt else 'g-green' }}">{{ 'PT' if is_pt else 'C' }}</span>
+        <span class="main">
+          <div class="title">{{ (b.member.first_name ~ ' with ' ~ b.trainer.first_name) if is_pt else b.name }}</div>
+          <div class="detail">{{ slot(b.start_time, b.end_time) }}{{ '' if is_pt else ' · cap ' ~ b.capacity }}</div></span>
+        <span class="value">{{ b.room.name }}</span><span class="chev">&#8250;</span>
+      </button>
+      {% else %}<div class="empty-row">No upcoming bookings.</div>{% endfor %}
+    </div>
+  </div>
+</section>
 
-<div class="stats">
-  <div class="stat"><div class="label">Upcoming bookings</div><div class="value">{{ bookings|length }}</div><div class="hint">PT and classes</div></div>
-  <div class="stat"><div class="label">Classes</div><div class="value">{{ classes|length }}</div><div class="hint">scheduled</div></div>
-  <div class="stat"><div class="label">PT sessions</div><div class="value">{{ pt_count }}</div><div class="hint">scheduled</div></div>
-  <div class="stat"><div class="label">Rooms</div><div class="value">{{ rooms|length }}</div>
-    <div class="hint">{{ rooms|selectattr('room_type', 'equalto', 'STUDIO')|list|length }} studios, {{ rooms|selectattr('room_type', 'equalto', 'TRAINING')|list|length }} training</div></div>
-</div>
-
-<!-- Operation 7: Room Booking -->
-<div class="card">
-  <h2>Room booking <span class="op">Operation 7</span></h2>
-  <p class="sub">Move a booking to another room. Its time, trainer and participants stay the same. Classes need a studio big enough; PT needs a training room.</p>
-  <table>
-    <tr><th>Type</th><th>#</th><th>When</th><th>Booking</th><th>Room</th><th>Move to</th></tr>
-    {% for b in bookings %}
-    {% set is_pt = b is not in classes %}
-    <tr>
-      <td><span class="badge {{ 'pt' if is_pt else 'class' }}">{{ 'PT' if is_pt else 'CLASS' }}</span></td>
-      <td>{{ b.session_id if is_pt else b.class_id }}</td>
-      <td>{{ slot(b.start_time, b.end_time) }}</td>
-      <td>{% if is_pt %}{{ b.member.full_name }} with {{ b.trainer.full_name }}{% else %}<strong>{{ b.name }}</strong> · {{ b.trainer.full_name }} · cap {{ b.capacity }}{% endif %}</td>
-      <td>{{ b.room.name }}</td>
-      <td>
-        <form class="inline" method="post" action="{{ url_for('web.admin_reassign_room') }}">
-          <input type="hidden" name="item_type" value="{{ 'PT' if is_pt else 'CLASS' }}">
-          <input type="hidden" name="item_id" value="{{ b.session_id if is_pt else b.class_id }}">
-          <select name="room_id">{% for r in rooms if r.room_id != b.room_id %}<option value="{{ r.room_id }}">{{ r.name }} ({{ r.capacity }})</option>{% endfor %}</select>
-          <button class="btn small">Move</button>
-        </form>
-      </td>
-    </tr>
-    {% else %}<tr><td colspan="6" class="empty">No upcoming bookings.</td></tr>
-    {% endfor %}
-  </table>
-</div>
-
-<!-- Operation 8: Class Management -->
-<div class="card" id="classes" style="margin-top:20px">
-    <h2>Class timetable <span class="op">Operation 8</span></h2>
-    <p class="sub">Change a class's time, trainer or capacity, or cancel it. Every change is checked against availability, rooms and registered members.</p>
-    <table>
-      <tr><th>Class</th><th>When</th><th>Trainer</th><th>Room</th><th>Capacity</th><th></th></tr>
+<!-- ================= Classes: Class Management (Operation 8) ================= -->
+<section class="tab-panel" data-tab="classes">
+  <h1 class="large-title">Classes</h1>
+  <p class="subtitle">Create, change or cancel classes. Every change is checked against availability, rooms and registered members.</p>
+  <div class="action-row"><button class="btn" type="button" onclick="openSheet('new-class')">New Class</button></div>
+  <div class="section">
+    <div class="section-head"><h2>Timetable</h2><span class="caption">Tap to edit</span></div>
+    <div class="list">
       {% for c in classes %}
-      <tr>
-        <td><strong>{{ c.name }}</strong> <span style="color:var(--muted)">#{{ c.class_id }}</span>
-          <details>
-            <summary>Edit</summary>
-            <form class="inline" method="post" action="{{ url_for('web.admin_update_class', class_id=c.class_id) }}">
-              <input name="start" type="datetime-local" value="{{ c.start_time.strftime('%Y-%m-%dT%H:%M') }}">
-              <select name="minutes"><option value="">Same length</option>{% for m in [30, 45, 60, 90, 120, 180] %}<option value="{{ m }}">{{ m }} min</option>{% endfor %}</select>
-              <select name="trainer_id"><option value="">Same trainer</option>{% for t in trainers %}<option value="{{ t.trainer_id }}">{{ t.full_name }}</option>{% endfor %}</select>
-              <input name="capacity" type="number" min="1" placeholder="Capacity {{ c.capacity }}" style="width:130px">
-              <button class="btn small">Save</button>
-            </form>
-          </details>
-        </td>
-        <td>{{ slot(c.start_time, c.end_time) }}</td>
-        <td>{{ c.trainer.full_name }}</td>
-        <td>{{ c.room.name }}</td>
-        <td>{{ c.capacity }}</td>
-        <td>
-          <form method="post" action="{{ url_for('web.admin_cancel_class', class_id=c.class_id) }}">
-            <button class="btn small danger">Cancel</button>
-          </form>
-        </td>
-      </tr>
-      {% else %}<tr><td colspan="6" class="empty">No upcoming classes.</td></tr>
-      {% endfor %}
-    </table>
-</div>
-
-<div class="grid half" style="margin-top:20px">
-  <div class="card">
-    <h2>New class <span class="op">Operation 8</span></h2>
-    <p class="sub">Pick a studio at least as big as the class.</p>
-    <form class="stack" method="post" action="{{ url_for('web.admin_create_class') }}">
-      <label>Name <input name="name" placeholder="Evening Mobility" required></label>
-      <div class="row">
-        <label>Trainer <select name="trainer_id">{% for t in trainers %}<option value="{{ t.trainer_id }}">{{ t.full_name }}</option>{% endfor %}</select></label>
-        <label>Room <select name="room_id">{% for r in rooms %}<option value="{{ r.room_id }}">{{ r.name }} ({{ r.capacity }})</option>{% endfor %}</select></label>
-      </div>
-      <div class="row">
-        <label>Start <input name="start" type="datetime-local" required></label>
-        <label>Length <select name="minutes">{% for m in [30, 45, 60, 90, 120, 180] %}<option value="{{ m }}" {{ 'selected' if m == 60 }}>{{ m }} min</option>{% endfor %}</select></label>
-        <label>Capacity <input name="capacity" type="number" min="1" value="10" required></label>
-      </div>
-      <div><button class="btn">Create class</button></div>
-    </form>
+      <button class="row" type="button" onclick="openSheet('edit-{{ c.class_id }}')">
+        <span class="glyph g-green">{{ c.start_time.strftime('%d') }}</span>
+        <span class="main"><div class="title">{{ c.name }}</div>
+          <div class="detail">{{ slot(c.start_time, c.end_time) }} · {{ c.trainer.full_name }} · {{ c.room.name }}</div></span>
+        <span class="value">cap {{ c.capacity }}</span><span class="chev">&#8250;</span>
+      </button>
+      {% else %}<div class="empty-row">No upcoming classes.</div>{% endfor %}
+    </div>
   </div>
+</section>
 
-  <div class="card">
-    <h2>Rooms</h2>
-    <p class="sub">Studios host classes; training rooms host PT sessions.</p>
-    <table>
-      <tr><th>#</th><th>Room</th><th>Type</th><th>Holds</th></tr>
+<!-- ================= Rooms ================= -->
+<section class="tab-panel" data-tab="rooms">
+  <h1 class="large-title">Rooms</h1>
+  <p class="subtitle">Studios host classes; training rooms host PT sessions.</p>
+  <div class="section">
+    <div class="list">
       {% for r in rooms %}
-      <tr><td>{{ r.room_id }}</td><td>{{ r.name }}</td>
-          <td><span class="badge {{ r.room_type|lower }}">{{ r.room_type|title }}</span></td><td>{{ r.capacity }}</td></tr>
+      <div class="row">
+        <span class="glyph {{ 'g-purple' if r.room_type == 'STUDIO' else 'g-orange' }}">{{ r.room_id }}</span>
+        <span class="main"><div class="title">{{ r.name }}</div><div class="detail">{{ r.room_type|title }}</div></span>
+        <span class="value">holds {{ r.capacity }}</span>
+      </div>
       {% endfor %}
-    </table>
+    </div>
   </div>
-</div>
+</section>
+{% endblock %}
+
+{% block tabbar %}{{ tabbar([('bookings', 'Bookings', 'list'), ('classes', 'Classes', 'calendar'), ('rooms', 'Rooms', 'door')]) }}{% endblock %}
+
+{% block sheets %}
+{% for b in bookings %}
+{% set is_pt = b is not in classes %}
+{% set bid = ('pt-' ~ b.session_id) if is_pt else ('cl-' ~ b.class_id) %}
+{% call sheet('room-' ~ bid, 'Move Booking') %}
+  <div class="list plain">
+    <div class="row"><span class="main">{{ 'PT session' if is_pt else 'Class' }}</span>
+      <span class="value">{{ ('#' ~ b.session_id ~ ' ' ~ b.member.full_name) if is_pt else b.name }}</span></div>
+    <div class="row"><span class="main">When</span><span class="value">{{ slot(b.start_time, b.end_time) }}</span></div>
+    <div class="row"><span class="main">Current Room</span><span class="value">{{ b.room.name }}</span></div>
+  </div>
+  <form method="post" action="{{ url_for('web.admin_reassign_room') }}">
+    <input type="hidden" name="item_type" value="{{ 'PT' if is_pt else 'CLASS' }}">
+    <input type="hidden" name="item_id" value="{{ b.session_id if is_pt else b.class_id }}">
+    <div class="list">
+      <div class="field"><label>New Room</label>
+        <select name="room_id">{% for r in rooms if r.room_id != b.room_id %}<option value="{{ r.room_id }}">{{ r.name }} ({{ r.capacity }})</option>{% endfor %}</select></div>
+    </div>
+    <p class="sheet-note">{{ 'PT sessions need a training room.' if is_pt else 'Classes need a studio that holds at least ' ~ b.capacity ~ '.' }}</p>
+    <button class="btn">Move</button>
+  </form>
+{% endcall %}
+{% endfor %}
+
+{% call sheet('new-class', 'New Class') %}
+  <form method="post" action="{{ url_for('web.admin_create_class') }}">
+    <div class="list">
+      <div class="field"><label>Name</label><input name="name" placeholder="Evening Mobility" required></div>
+      <div class="field"><label>Trainer</label><select name="trainer_id">{% for t in trainers %}<option value="{{ t.trainer_id }}">{{ t.full_name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Room</label><select name="room_id">{% for r in rooms %}<option value="{{ r.room_id }}">{{ r.name }} ({{ r.capacity }})</option>{% endfor %}</select></div>
+    </div>
+    <div class="list">
+      <div class="field"><label>Starts</label><input name="start" type="datetime-local" required></div>
+      <div class="field"><label>Length</label><select name="minutes">{% for m in durations %}<option value="{{ m }}" {{ 'selected' if m == 60 }}>{{ m }} min</option>{% endfor %}</select></div>
+      <div class="field"><label>Capacity</label><input name="capacity" type="number" min="1" value="10" required></div>
+    </div>
+    <button class="btn">Create Class</button>
+  </form>
+{% endcall %}
+
+{% for c in classes %}
+{% call sheet('edit-' ~ c.class_id, c.name) %}
+  <form method="post" action="{{ url_for('web.admin_update_class', class_id=c.class_id) }}">
+    <div class="list">
+      <div class="field"><label>Starts</label><input name="start" type="datetime-local" value="{{ c.start_time.strftime('%Y-%m-%dT%H:%M') }}"></div>
+      <div class="field"><label>Length</label><select name="minutes"><option value="">Same ({{ c.duration_minutes }} min)</option>{% for m in durations %}<option value="{{ m }}">{{ m }} min</option>{% endfor %}</select></div>
+      <div class="field"><label>Trainer</label><select name="trainer_id"><option value="">Same ({{ c.trainer.full_name }})</option>{% for t in trainers %}<option value="{{ t.trainer_id }}">{{ t.full_name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Capacity</label><input name="capacity" type="number" min="1" placeholder="{{ c.capacity }}"></div>
+    </div>
+    <p class="sheet-note">Room: {{ c.room.name }}. To change it, use Bookings.</p>
+    <button class="btn">Save Changes</button>
+  </form>
+  <form method="post" action="{{ url_for('web.admin_cancel_class', class_id=c.class_id) }}" style="margin-top:10px">
+    <button class="btn destructive">Cancel Class</button>
+  </form>
+{% endcall %}
+{% endfor %}
 {% endblock %}

@@ -1,0 +1,34 @@
+{# Shared building blocks: tab bar icons and bottom-sheet wrapper. #}
+{% macro icon(name) -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+{%- if name == 'home' -%}<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>
+{%- elif name == 'dumbbell' -%}<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>
+{%- elif name == 'people' -%}<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.8.2 5 2.2 5 5.4"/>
+{%- elif name == 'heart' -%}<path d="M12 20s-7-4.4-9-8.6C1.6 8.3 3.6 5 7 5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.4 0 5.4 3.3 4 6.4C19 15.6 12 20 12 20z"/>
+{%- elif name == 'calendar' -%}<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>
+{%- elif name == 'clock' -%}<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>
+{%- elif name == 'door' -%}<path d="M5 21V4.5A1.5 1.5 0 016.5 3h11A1.5 1.5 0 0119 4.5V21"/><path d="M3 21h18"/><circle cx="15" cy="12.5" r=".9" fill="currentColor"/>
+{%- elif name == 'list' -%}<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}
+
+{% macro tabbar(tabs) -%}
+<nav class="tabbar"><div class="tabs">
+  {% for key, label, ic in tabs %}
+  <button type="button" data-tab="{{ key }}" onclick="showTab('{{ key }}')">{{ icon(ic) }}<span>{{ label }}</span></button>
+  {% endfor %}
+</div></nav>
+{%- endmacro %}
+
+{% macro sheet(id, title) -%}
+<dialog class="sheet" id="{{ id }}">
+  <div class="sheet-grabber"></div>
+  <div class="sheet-head">
+    <button type="button" onclick="closeSheet(this)">Cancel</button>
+    <h3>{{ title }}</h3>
+    <span style="width:52px"></span>
+  </div>
+  <div class="sheet-body">{{ caller() }}</div>
+</dialog>
+{%- endmacro %}

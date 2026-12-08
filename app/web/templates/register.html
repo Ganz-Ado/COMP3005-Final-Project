@@ -1,29 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Register{% endblock %}
+{% block title %}New Member{% endblock %}
 {% block content %}
-<div class="narrow">
-  <div class="page-head"><div><h1>Become a member</h1><p>Create your account in under a minute.</p></div></div>
-  <div class="card">
-    <h2>Registration <span class="op">Operation 1</span></h2>
-    <p class="sub">Your email must be unique. Members must be at least 16.</p>
-    <form class="stack" method="post">
-      <div class="row">
-        <label>First name <input name="first_name" value="{{ form.get('first_name', '') }}" required></label>
-        <label>Last name <input name="last_name" value="{{ form.get('last_name', '') }}" required></label>
-      </div>
-      <label>Email <input name="email" type="email" value="{{ form.get('email', '') }}" required></label>
-      <div class="row">
-        <label>Date of birth <input name="date_of_birth" type="date" value="{{ form.get('date_of_birth', '') }}" required></label>
-        <label>Gender
-          <select name="gender" required>
-            {% for gnd in genders %}<option {{ 'selected' if form.get('gender') == gnd }}>{{ gnd }}</option>{% endfor %}
-          </select>
-        </label>
-      </div>
-      <label>Phone (optional) <input name="phone" value="{{ form.get('phone', '') }}"></label>
-      <button class="btn">Create my account</button>
-    </form>
-  </div>
-  <p class="center-cta"><a href="{{ url_for('web.home') }}">Back to login</a></p>
+<div class="login-wrap">
+  <h1 class="large-title">New Member</h1>
+  <p class="subtitle">Your email must be unique. Members must be at least 16.</p>
+  <form method="post">
+    <div class="section"><div class="list">
+      <div class="field"><label>First Name</label><input name="first_name" value="{{ form.get('first_name', '') }}" placeholder="Required" required></div>
+      <div class="field"><label>Last Name</label><input name="last_name" value="{{ form.get('last_name', '') }}" placeholder="Required" required></div>
+      <div class="field"><label>Email</label><input name="email" type="email" value="{{ form.get('email', '') }}" placeholder="Required" required></div>
+    </div></div>
+    <div class="section"><div class="list">
+      <div class="field"><label>Birthday</label><input name="date_of_birth" type="date" value="{{ form.get('date_of_birth', '') }}" required></div>
+      <div class="field"><label>Gender</label>
+        <select name="gender">{% for gnd in genders %}<option {{ 'selected' if form.get('gender') == gnd }}>{{ gnd }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Phone</label><input name="phone" value="{{ form.get('phone', '') }}" placeholder="Optional"></div>
+    </div></div>
+    <div class="section"><button class="btn">Create Account</button></div>
+  </form>
+  <div class="section"><a class="btn secondary" style="display:block;text-align:center" href="{{ url_for('web.home') }}">Back to Sign In</a></div>
 </div>
 {% endblock %}

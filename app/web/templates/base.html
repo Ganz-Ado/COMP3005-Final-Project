@@ -2,30 +2,49 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}FitClub{% endblock %} · Health and Fitness Club</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}FitClub{% endblock %} · FitClub</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <header class="topbar">
-    <a class="logo" href="{{ url_for('web.home') }}"><span class="logo-mark">&#9889;</span> FitClub Manager</a>
-    <span class="spacer"></span>
-    {% if role %}
-      <span class="role-pill">{{ role }}</span>
-      <span class="who">{{ user_name }}</span>
-      <a class="logout" href="{{ url_for('web.logout') }}">Log out</a>
-    {% endif %}
+<div class="app">
+  <header class="navbar">
+    <div class="brand"><span class="dot">&#9889;</span> FitClub</div>
+    <div class="right">
+      {% if role %}<span>{{ user_name }}</span><a class="btn-text" href="{{ url_for('web.logout') }}">Log Out</a>{% endif %}
+    </div>
   </header>
-  <main>
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
-        <div class="flash {{ category }}">
-          <span class="tag">{{ 'Done' if category == 'success' else 'Rejected' }}</span>
-          <span>{{ message }}</span>
-        </div>
-      {% endfor %}
-    {% endwith %}
-    {% block content %}{% endblock %}
-  </main>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="toast {{ category }}" role="status">
+        <span class="icon">{{ '&#10003;'|safe if category == 'success' else '!' }}</span>
+        <div><strong>{{ 'Done' if category == 'success' else 'Not allowed' }}</strong>{{ message }}</div>
+      </div>
+    {% endfor %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</div>
+
+{% block tabbar %}{% endblock %}
+{% block sheets %}{% endblock %}
+
+<script>
+  // Tabs: switch panels without reloading; the active tab is kept in the URL (?tab=...).
+  function showTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.dataset.tab === name));
+    document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    const url = new URL(location); url.searchParams.set('tab', name); history.replaceState(null, '', url);
+    window.scrollTo(0, 0);
+  }
+  // Sheets: native <dialog> elements that slide up from the bottom.
+  function openSheet(id) { document.getElementById(id).showModal(); }
+  function closeSheet(btn) { btn.closest('dialog').close(); }
+  document.querySelectorAll('dialog.sheet').forEach(d =>
+    d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+  const first = document.querySelector('.tabbar button');
+  if (first) showTab(new URL(location).searchParams.get('tab') || first.dataset.tab);
+</script>
 </body>
 </html>

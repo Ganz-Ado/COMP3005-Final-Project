@@ -9,7 +9,7 @@ from flask import Blueprint, flash, g, redirect, render_template, request, sessi
 
 from app.errors import BusinessRuleError
 from app.services import admin_service, member_service, trainer_service
-from models import DAY_NAMES, GENDERS, Admin, GroupClass, Member, PTSession, Trainer
+from models import DAY_NAMES, GENDERS, Admin, GroupClass, Member, Trainer
 
 bp = Blueprint("web", __name__)
 
@@ -83,6 +83,12 @@ def home():
     return render_template("home.html")
 
 
+@bp.post("/login")
+def login_any():
+    """Sign-in form with a role switch (Member / Trainer / Admin)."""
+    return login(request.form.get("role", "member"))
+
+
 @bp.post("/login/<role>")
 def login(role: str):
     if role not in ROLES:
@@ -151,7 +157,7 @@ def member_log_metric():
         member_service.log_health_metric(
             g.db, g.user.member_id, weight_kg=f.get("weight_kg"), height_cm=f.get("height_cm"),
             heart_rate_bpm=f.get("heart_rate_bpm"), body_fat_pct=f.get("body_fat_pct")).entry_no))
-    return redirect(url_for("web.member_dashboard"))
+    return redirect(url_for("web.member_dashboard", tab="health"))
 
 
 @bp.post("/member/sessions")
@@ -164,7 +170,7 @@ def member_book():
                                             parse_dt(f["start"]), int(f["minutes"]))
         return f"Booked PT session #{pt.session_id} with {pt.trainer.full_name}, {slot(pt.start_time, pt.end_time)} in {pt.room.name}."
     attempt(action)
-    return redirect(url_for("web.member_dashboard"))
+    return redirect(url_for("web.member_dashboard", tab="training"))
 
 
 @bp.post("/member/sessions/<int:session_id>/reschedule")
@@ -177,21 +183,21 @@ def member_reschedule(session_id: int):
                                                   parse_dt(f["start"]), parse_int(f.get("minutes")))
         return f"Session #{pt.session_id} moved to {slot(pt.start_time, pt.end_time)} in {pt.room.name}."
     attempt(action)
-    return redirect(url_for("web.member_dashboard"))
+    return redirect(url_for("web.member_dashboard", tab="training"))
 
 
 @bp.post("/member/sessions/<int:session_id>/cancel")
 @require_role("member")
 def member_cancel(session_id: int):
     attempt(lambda: f"Session #{member_service.cancel_pt_session(g.db, g.user.member_id, session_id).session_id} cancelled.")
-    return redirect(url_for("web.member_dashboard"))
+    return redirect(url_for("web.member_dashboard", tab="training"))
 
 
 @bp.post("/member/classes/<int:class_id>/register")
 @require_role("member")
 def member_register_class(class_id: int):
     attempt(lambda: f"Registered for '{member_service.register_for_class(g.db, g.user.member_id, class_id).group_class.name}'.")
-    return redirect(url_for("web.member_dashboard"))
+    return redirect(url_for("web.member_dashboard", tab="classes"))
 
 
 # ---------------------------------------------------------------------------
@@ -220,7 +226,7 @@ def trainer_add_window():
             specific_date=None if weekly else date.fromisoformat(f["specific_date"]))
         return f"Added window #{w.availability_id}: {w.describe()}."
     attempt(action)
-    return redirect(url_for("web.trainer_dashboard"))
+    return redirect(url_for("web.trainer_dashboard", tab="availability"))
 
 
 @bp.post("/trainer/availability/<int:availability_id>/update")
@@ -230,7 +236,7 @@ def trainer_update_window(availability_id: int):
     attempt(lambda: "Window #{} is now {}.".format(availability_id, trainer_service.update_availability(
         g.db, g.user.trainer_id, availability_id,
         start_time=parse_time(f["start_time"]), end_time=parse_time(f["end_time"])).describe()))
-    return redirect(url_for("web.trainer_dashboard"))
+    return redirect(url_for("web.trainer_dashboard", tab="availability"))
 
 
 @bp.post("/trainer/availability/<int:availability_id>/remove")
@@ -240,7 +246,7 @@ def trainer_remove_window(availability_id: int):
         trainer_service.remove_availability(g.db, g.user.trainer_id, availability_id)
         return f"Window #{availability_id} removed."
     attempt(action)
-    return redirect(url_for("web.trainer_dashboard"))
+    return redirect(url_for("web.trainer_dashboard", tab="availability"))
 
 
 # ---------------------------------------------------------------------------
@@ -254,8 +260,7 @@ def admin_dashboard():
                            bookings=bookings,
                            classes=[b for b in bookings if isinstance(b, GroupClass)],
                            rooms=admin_service.list_rooms(g.db),
-                           trainers=member_service.list_trainers(g.db),
-                           PTSession=PTSession)
+                           trainers=member_service.list_trainers(g.db))
 
 
 @bp.post("/admin/room")
@@ -268,7 +273,7 @@ def admin_reassign_room():
                                         item_id=int(f["item_id"]), new_room_id=int(f["room_id"]))
         return f"{f['item_type']} #{f['item_id']} is now in {b.room.name} ({slot(b.start_time, b.end_time)})."
     attempt(action)
-    return redirect(url_for("web.admin_dashboard"))
+    return redirect(url_for("web.admin_dashboard", tab="bookings"))
 
 
 @bp.post("/admin/classes")
@@ -283,7 +288,7 @@ def admin_create_class():
             duration_minutes=int(f["minutes"]), capacity=int(f["capacity"]))
         return f"Class #{c.class_id} '{c.name}' created: {slot(c.start_time, c.end_time)}, {c.room.name}."
     attempt(action)
-    return redirect(url_for("web.admin_dashboard"))
+    return redirect(url_for("web.admin_dashboard", tab="classes"))
 
 
 @bp.post("/admin/classes/<int:class_id>/update")
@@ -298,11 +303,11 @@ def admin_update_class(class_id: int):
             capacity=parse_int(f.get("capacity")))
         return f"Class #{c.class_id}: {slot(c.start_time, c.end_time)}, {c.trainer.full_name}, capacity {c.capacity}."
     attempt(action)
-    return redirect(url_for("web.admin_dashboard"))
+    return redirect(url_for("web.admin_dashboard", tab="classes"))
 
 
 @bp.post("/admin/classes/<int:class_id>/cancel")
 @require_role("admin")
 def admin_cancel_class(class_id: int):
     attempt(lambda: f"Class '{admin_service.cancel_class(g.db, g.user.admin_id, class_id).name}' cancelled.")
-    return redirect(url_for("web.admin_dashboard"))
+    return redirect(url_for("web.admin_dashboard", tab="classes"))

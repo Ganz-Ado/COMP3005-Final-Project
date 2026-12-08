@@ -1,34 +1,40 @@
 {% extends "base.html" %}
-{% block title %}Welcome{% endblock %}
+{% block title %}Sign In{% endblock %}
 {% block content %}
-<section class="hero">
-  <h1>Health and Fitness Club</h1>
-  <p>Choose your role and log in with your email.</p>
-</section>
+<div class="login-wrap">
+  <div class="hero-icon">&#127947;</div>
+  <h1 class="large-title center" style="margin-top:0">FitClub</h1>
+  <p class="subtitle center">Health and Fitness Club</p>
 
-<section class="roles">
-  {% set cards = [
-    ('member', '&#127939;', 'Member', 'Track your health, book personal training and join group classes.',
-     ['Health history', 'PT session booking', 'Group class registration'], 'alice.martin@example.com'),
-    ('trainer', '&#128170;', 'Trainer', 'Set when you can work and see everything on your schedule.',
-     ['Set availability', 'Schedule view'], 'priya.nair@fitclub.ca'),
-    ('admin', '&#128203;', 'Administrative staff', 'Assign rooms and manage the class timetable.',
-     ['Room booking', 'Class management'], 'avery.brooks@fitclub.ca'),
-  ] %}
-  {% for key, icon, title, blurb, items, sample in cards %}
-  <form class="role-card" method="post" action="{{ url_for('web.login', role=key) }}">
-    <div class="icon">{{ icon|safe }}</div>
-    <h2>{{ title }}</h2>
-    <p>{{ blurb }}</p>
-    <ul>{% for i in items %}<li>{{ i }}</li>{% endfor %}</ul>
-    <label>Email <input name="email" type="email" placeholder="{{ sample }}" required></label>
-    <button class="btn">Log in as {{ title|lower }}</button>
-    <div class="samples">Sample account: {{ sample }}</div>
+  <form method="post" action="{{ url_for('web.login_any') }}">
+    <div class="segmented" role="radiogroup" aria-label="Role">
+      {% for key, label in [('member', 'Member'), ('trainer', 'Trainer'), ('admin', 'Admin')] %}
+        <input type="radio" name="role" id="role-{{ key }}" value="{{ key }}" {{ 'checked' if loop.first }}>
+        <label for="role-{{ key }}">{{ label }}</label>
+      {% endfor %}
+    </div>
+    <div class="section">
+      <div class="list">
+        <div class="field"><label for="email">Email</label>
+          <input id="email" name="email" type="email" placeholder="you@example.com" required autocomplete="email"></div>
+      </div>
+    </div>
+    <div class="section"><button class="btn">Sign In</button></div>
   </form>
-  {% endfor %}
-</section>
 
-<div class="center-cta">
-  New here? <a href="{{ url_for('web.register') }}"><strong>Register as a member</strong></a>
+  <div class="section"><a class="btn secondary" style="display:block;text-align:center" href="{{ url_for('web.register') }}">Create Member Account</a></div>
+
+  <p class="samples">
+    Sample accounts (tap to fill)<br>
+    Member <code onclick="fill('member','alice.martin@example.com')">alice.martin@example.com</code><br>
+    Trainer <code onclick="fill('trainer','priya.nair@fitclub.ca')">priya.nair@fitclub.ca</code><br>
+    Admin <code onclick="fill('admin','avery.brooks@fitclub.ca')">avery.brooks@fitclub.ca</code>
+  </p>
 </div>
+<script>
+  function fill(role, email) {
+    document.getElementById('role-' + role).checked = true;
+    document.getElementById('email').value = email;
+  }
+</script>
 {% endblock %}
