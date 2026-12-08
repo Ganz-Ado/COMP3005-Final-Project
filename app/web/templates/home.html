@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Health and Fitness Club</h1>
+  <p>Choose your role and log in with your email.</p>
+</section>
+
+<section class="roles">
+  {% set cards = [
+    ('member', '&#127939;', 'Member', 'Track your health, book personal training and join group classes.',
+     ['Health history', 'PT session booking', 'Group class registration'], 'alice.martin@example.com'),
+    ('trainer', '&#128170;', 'Trainer', 'Set when you can work and see everything on your schedule.',
+     ['Set availability', 'Schedule view'], 'priya.nair@fitclub.ca'),
+    ('admin', '&#128203;', 'Administrative staff', 'Assign rooms and manage the class timetable.',
+     ['Room booking', 'Class management'], 'avery.brooks@fitclub.ca'),
+  ] %}
+  {% for key, icon, title, blurb, items, sample in cards %}
+  <form class="role-card" method="post" action="{{ url_for('web.login', role=key) }}">
+    <div class="icon">{{ icon|safe }}</div>
+    <h2>{{ title }}</h2>
+    <p>{{ blurb }}</p>
+    <ul>{% for i in items %}<li>{{ i }}</li>{% endfor %}</ul>
+    <label>Email <input name="email" type="email" placeholder="{{ sample }}" required></label>
+    <button class="btn">Log in as {{ title|lower }}</button>
+    <div class="samples">Sample account: {{ sample }}</div>
+  </form>
+  {% endfor %}
+</section>
+
+<div class="center-cta">
+  New here? <a href="{{ url_for('web.register') }}"><strong>Register as a member</strong></a>
+</div>
+{% endblock %}

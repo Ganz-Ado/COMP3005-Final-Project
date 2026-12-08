@@ -5,7 +5,7 @@ Author: Adonay Ganzasabwa
 
 **Demo video (unlisted):** [paste the YouTube or Vimeo link here]
 
-A role-based command-line application for a fitness club. Members register, log health metrics, book PT sessions and register for group classes; trainers manage their availability and see their schedule; admins move bookings between rooms and manage the class schedule. Every table, constraint, index, trigger and the view are created from the SQLAlchemy entity classes, so there is no `DDL.sql` or `DML.sql`.
+A role-based application for a fitness club, with a web interface and a command-line interface. Members register, log health metrics, book PT sessions and register for group classes; trainers manage their availability and see their schedule; admins move bookings between rooms and manage the class schedule. Every table, constraint, index, trigger and the view are created from the SQLAlchemy entity classes, so there is no `DDL.sql` or `DML.sql`.
 
 | Solo requirement | Minimum | Delivered |
 |---|---|---|
@@ -36,8 +36,11 @@ export DATABASE_URL="postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/
 # 4. Build the schema and load sample data (drops and recreates everything)
 python -m app.seed                 # add --echo to see the generated CREATE TABLE statements
 
-# 5. Start the application
-python -m app                      # add --echo to print every SQL statement the ORM runs
+# 5. Start the web interface, then open http://127.0.0.1:5000
+python -m app.web                  # add --echo to print every SQL statement the ORM runs
+
+#    or the command-line interface
+python -m app                      # also accepts --echo
 ```
 
 Sample dates are relative to the day you run the seed script, so the upcoming bookings are always in the future. Run it again any time to reset the data.
@@ -52,7 +55,7 @@ Sample dates are relative to the day you run the seed script, so the upcoming bo
 
 ## Operations
 
-| Role | Operation | Menu |
+| Role | Operation | CLI menu (web: the same role's dashboard) |
 |---|---|---|
 | Member | 1. User Registration | Main menu, option 2 |
 | Member | 2. Health History (append-only, time-stamped) | Member menu 1 and 2 |
@@ -70,14 +73,14 @@ The tests run against a separate, empty PostgreSQL database and rebuild it for e
 ```bash
 createdb fitness_club_test
 export TEST_DATABASE_URL="postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/fitness_club_test"
-pytest                             # 81 tests
+pytest                             # 88 tests
 ```
 
 ## Project structure
 
 ```text
 models/        ORM entity classes, one file per entity; triggers and view DDL (database_objects.py)
-app/           Application: db.py (connection), errors.py, services/ (operations), seed.py, cli.py
+app/           Application: db.py (connection), errors.py, services/ (operations), seed.py, cli.py, web/ (Flask GUI)
 tests/         pytest suite: success and failure cases for every operation, schema checks
 docs/          ERD.pdf (ER diagram + mapping + normalization), Report.pdf, VIDEO_SCRIPT.md, diagrams/
 ```

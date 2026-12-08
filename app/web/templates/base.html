@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}FitClub{% endblock %} · Health and Fitness Club</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="{{ url_for('web.home') }}"><span class="logo-mark">&#9889;</span> FitClub Manager</a>
+    <span class="spacer"></span>
+    {% if role %}
+      <span class="role-pill">{{ role }}</span>
+      <span class="who">{{ user_name }}</span>
+      <a class="logout" href="{{ url_for('web.logout') }}">Log out</a>
+    {% endif %}
+  </header>
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">
+          <span class="tag">{{ 'Done' if category == 'success' else 'Rejected' }}</span>
+          <span>{{ message }}</span>
+        </div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

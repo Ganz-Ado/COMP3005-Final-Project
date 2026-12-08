@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Member{% endblock %}
+{% block content %}
+{% set latest = history[-1] if history else None %}
+<div class="page-head">
+  <div><h1>Hi {{ user_name.split(' ')[0] }} &#128075;</h1><p>Your training, classes and health at a glance.</p></div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="label">Latest weight</div>
+    <div class="value">{{ latest.weight_kg ~ ' kg' if latest and latest.weight_kg else '-' }}</div>
+    <div class="hint">{{ 'Logged ' ~ latest.recorded_at.strftime('%b %d') if latest else 'No entries yet' }}</div></div>
+  <div class="stat"><div class="label">Resting heart rate</div>
+    <div class="value">{{ latest.heart_rate_bpm ~ ' bpm' if latest and latest.heart_rate_bpm else '-' }}</div>
+    <div class="hint">{{ history|length }} health entries</div></div>
+  <div class="stat"><div class="label">Upcoming PT</div><div class="value">{{ sessions|length }}</div>
+    <div class="hint">{{ slot(sessions[0].start_time, sessions[0].end_time) if sessions else 'Nothing booked' }}</div></div>
+  <div class="stat"><div class="label">My classes</div><div class="value">{{ my_classes|length }}</div>
+    <div class="hint">{{ my_classes[0].name if my_classes else 'Not registered yet' }}</div></div>
+</div>
+
+<div class="grid two">
+  <!-- Operation 3: PT Session Scheduling -->
+  <div class="card" id="pt">
+    <h2>Personal training <span class="op">Operation 3</span></h2>
+    <p class="sub">Pick a trainer and a time. The system checks availability and conflicts, then assigns a free training room.</p>
+    <form class="stack" method="post" action="{{ url_for('web.member_book') }}">
+      <div class="row">
+        <label>Trainer
+          <select name="trainer_id" required>
+            {% for t in trainers %}<option value="{{ t.trainer_id }}">{{ t.full_name }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Start <input name="start" type="datetime-local" required></label>
+        <label>Length
+          <select name="minutes">{% for m in [30, 45, 60, 90, 120] %}<option value="{{ m }}" {{ 'selected' if m == 60 }}>{{ m }} min</option>{% endfor %}</select>
+        </label>
+      </div>
+      <div><button class="btn">Book session</button></div>
+    </form>
+
+    <h3 style="margin:22px 0 6px;font-size:15px">Upcoming sessions</h3>
+    {% if sessions %}
+    <table>
+      <tr><th>#</th><th>When</th><th>Trainer</th><th>Room</th><th></th></tr>
+      {% for s in sessions %}
+      <tr>
+        <td>{{ s.session_id }}</td>
+        <td>{{ slot(s.start_time, s.end_time) }}</td>
+        <td>{{ s.trainer.full_name }}</td>
+        <td>{{ s.room.name }}</td>
+        <td>
+          <form method="post" action="{{ url_for('web.member_cancel', session_id=s.session_id) }}" style="display:inline">
+            <button class="btn small danger">Cancel</button>
+          </form>
+          <details>
+            <summary>Reschedule</summary>
+            <form class="inline" method="post" action="{{ url_for('web.member_reschedule', session_id=s.session_id) }}">
+              <input name="start" type="datetime-local" value="{{ s.start_time.strftime('%Y-%m-%dT%H:%M') }}" required>
+              <select name="minutes"><option value="">Same length</option>{% for m in [30, 45, 60, 90, 120] %}<option value="{{ m }}">{{ m }} min</option>{% endfor %}</select>
+              <button class="btn small">Move</button>
+            </form>
+          </details>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<div class="empty">No upcoming sessions.</div>{% endif %}
+  </div>
+
+  <!-- Operation 2: Health History -->
+  <div class="card" id="health">
+    <h2>Health history <span class="op">Operation 2</span></h2>
+    <p class="sub">Every entry is kept with its timestamp; nothing is overwritten.</p>
+    <form class="stack" method="post" action="{{ url_for('web.member_log_metric') }}">
+      <div class="row">
+        <label>Weight (kg) <input name="weight_kg" inputmode="decimal" placeholder="70.5"></label>
+        <label>Height (cm) <input name="height_cm" inputmode="decimal" placeholder="175"></label>
+      </div>
+      <div class="row">
+        <label>Heart rate (bpm) <input name="heart_rate_bpm" inputmode="numeric" placeholder="62"></label>
+        <label>Body fat (%) <input name="body_fat_pct" inputmode="decimal" placeholder="20"></label>
+      </div>
+      <div><button class="btn">Log entry</button></div>
+    </form>
+    {% if history %}
+    <table style="margin-top:16px">
+      <tr><th>#</th><th>Recorded</th><th>kg</th><th>cm</th><th>bpm</th><th>fat %</th></tr>
+      {% for h in history|reverse %}
+      <tr><td>{{ h.entry_no }}</td><td>{{ h.recorded_at.strftime('%b %d %Y, %H:%M') }}</td>
+          <td>{{ h.weight_kg or '' }}</td><td>{{ h.height_cm or '' }}</td><td>{{ h.heart_rate_bpm or '' }}</td><td>{{ h.body_fat_pct or '' }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<div class="empty">No entries yet.</div>{% endif %}
+  </div>
+</div>
+
+<!-- Operation 4: Group Class Registration -->
+<div class="card" id="classes" style="margin-top:20px">
+  <h2>Group classes <span class="op">Operation 4</span></h2>
+  <p class="sub">Register for any upcoming class that has space and doesn't clash with your other bookings.</p>
+  {% if open_classes %}
+  <table>
+    <tr><th>Class</th><th>When</th><th>Trainer</th><th>Room</th><th>Spots</th><th></th></tr>
+    {% for c, taken in open_classes %}
+    {% set full = taken >= c.capacity %}
+    <tr>
+      <td><strong>{{ c.name }}</strong> <span style="color:var(--muted)">#{{ c.class_id }}</span></td>
+      <td>{{ slot(c.start_time, c.end_time) }}</td>
+      <td>{{ c.trainer.full_name }}</td>
+      <td>{{ c.room.name }}</td>
+      <td style="min-width:110px">{{ taken }}/{{ c.capacity }}
+        <div class="meter {{ 'full' if full }}"><span style="width: {{ (100 * taken / c.capacity)|round|int }}%"></span></div></td>
+      <td>
+        {% if c.class_id in enrolled %}<span class="badge mine">Registered</span>
+        {% else %}
+          <form method="post" action="{{ url_for('web.member_register_class', class_id=c.class_id) }}">
+            <button class="btn small {{ 'ghost' if full }}">{{ 'Full: try anyway' if full else 'Register' }}</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="empty">No upcoming classes.</div>{% endif %}
+</div>
+{% endblock %}
