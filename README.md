@@ -1,7 +1,7 @@
 # Health and Fitness Club Management System
 
 COMP 3005 (Fall 2026) final project · Solo · ORM approach (Python, SQLAlchemy 2, PostgreSQL)
-Author: Adonay Ganzasabwa
+Author: Adonay Ganzasabwa (101210236)
 
 **Demo video (unlisted):** [paste the YouTube or Vimeo link here]
 
