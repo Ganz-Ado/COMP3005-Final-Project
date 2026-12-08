@@ -82,7 +82,7 @@ pytest                             # 88 tests
 models/        ORM entity classes, one file per entity; triggers and view DDL (database_objects.py)
 app/           Application: db.py (connection), errors.py, services/ (operations), seed.py, cli.py, web/ (Flask GUI)
 tests/         pytest suite: success and failure cases for every operation, schema checks
-docs/          ERD.pdf (ER diagram + mapping + normalization), Report.pdf, VIDEO_SCRIPT.md, diagrams/
+docs/          ERD.pdf (the project report: ER diagram, mapping, normalization, ORM section, video link), VIDEO_SCRIPT.md, diagrams/
 ```
 
 Key files: `app/db.py` creates the engine and session factory; `models/database_objects.py` attaches the triggers and the view to `Base.metadata.create_all()`; `app/services/scheduling.py` holds the shared overlap, availability and conflict rules.

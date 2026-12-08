@@ -15,7 +15,7 @@ The structure follows section 6 of the project specification, in order. Lines in
 
 "This is my solo COMP 3005 project, a Health and Fitness Club Management System built with Python, SQLAlchemy as the ORM, and PostgreSQL. It has 8 entities, 9 relationships and 8 operations covering members, trainers and admins."
 
-## 0:20 1. ER model (1 min 40 s) · show `docs/ERD.pdf` page 1
+## 0:20 1. ER model (1 min 40 s) · show `docs/ERD.pdf` page 2
 
 - Walk the entities: MEMBER, TRAINER, ADMIN, ROOM, TRAINER_AVAILABILITY, PT_SESSION, GROUP_CLASS, and the weak entity HEALTH_METRIC.
 - Point out the notation: double rectangle and double diamond for the weak entity and LOGS; dashed underline on the partial key entry_no; double lines for total participation.
@@ -23,9 +23,9 @@ The structure follows section 6 of the project specification, in order. Lines in
 - "HEALTH_METRIC is weak: an entry is identified by its member plus entry_no, numbered per member, so history is never overwritten."
 - "PT_SESSION is an entity, not a ternary relationship, because it is rescheduled, cancelled and moved by its own ID."
 - "ENROLLS_IN is a many-to-many relationship with the attribute enrolled_at."
-- Mention two assumptions from section 4 of the PDF: the system picks the PT room automatically; classes need a studio big enough for the class capacity.
+- Mention two assumptions from section 5 of the PDF: the system picks the PT room automatically; classes need a studio big enough for the class capacity.
 
-## 2:00 2. ER to relational mapping (1 min 30 s) · ERD.pdf section 5, then the editor
+## 2:00 2. ER to relational mapping (1 min 30 s) · ERD.pdf section 6, then the editor
 
 - Show the mapping table: strong entities become tables, the weak entity gets the composite key (member_id, entry_no), each 1:N becomes a NOT NULL foreign key on the N side, and ENROLLS_IN becomes the `enrollment` table.
 - Open `models/health_metric.py`: two `primary_key=True` columns and `ForeignKey(..., ondelete="CASCADE")`.
