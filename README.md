@@ -3,7 +3,7 @@
 COMP 3005 (Fall 2026) final project · Solo · ORM approach (Python, SQLAlchemy 2, PostgreSQL)
 Author: Adonay Ganzasabwa (101210236)
 
-**Demo video (unlisted):** [paste the YouTube or Vimeo link here]
+**Demo video (Google Drive):** [https://drive.google.com/file/d/1Y-ILWz3Pt0FTK055ENYSnBPbn5g0i86c/view?usp=drive_link](https://drive.google.com/file/d/1Y-ILWz3Pt0FTK055ENYSnBPbn5g0i86c/view?usp=drive_link)
 
 A role-based application for a fitness club, with a web interface and a command-line interface. Members register, log health metrics, book PT sessions and register for group classes; trainers manage their availability and see their schedule; admins move bookings between rooms and manage the class schedule. Every table, constraint, index, trigger and the view are created from the SQLAlchemy entity classes, so there is no `DDL.sql` or `DML.sql`.
 
@@ -73,7 +73,7 @@ The tests run against a separate, empty PostgreSQL database and rebuild it for e
 ```bash
 createdb fitness_club_test
 export TEST_DATABASE_URL="postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/fitness_club_test"
-pytest                             # 88 tests
+pytest                             # 89 tests
 ```
 
 ## Project structure
